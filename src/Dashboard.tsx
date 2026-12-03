@@ -30,6 +30,7 @@ import { builtins } from './templates';
 import type { Board, Team, Template } from './types';
 import { Empty, Logo, Modal } from './ui';
 import TeamSettings from './TeamSettings';
+import AccountSettings from './AccountSettings';
 
 export default function Dashboard({
   user,
@@ -170,13 +171,7 @@ export default function Dashboard({
           </button>
         </div>
         <div className="user-line">
-          <span className="avatar">
-            {(user.displayName || user.email || 'Y').slice(0, 1).toUpperCase()}
-          </span>
-          <div>
-            <b>{user.displayName || 'Your account'}</b>
-            <small>{user.email}</small>
-          </div>
+          <AccountSettings displayName={user.displayName} email={user.email} />
           <button
             className="icon-button"
             onClick={() => logout().catch((e) => setError(errorMessage(e)))}

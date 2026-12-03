@@ -19,7 +19,22 @@ npm test
 
 Firebase web configuration is public client configuration in `src/firebase-config.json`. Administrative service-account keys must never be copied into this checkout or shipped to a browser. Administrative scripts read the supplied key from its external location or use the Firebase CLI's signed-in owner account.
 
-Use Node 22 or newer. `npm test` runs the unit suite and skips the Security Rules suite unless `FIRESTORE_EMULATOR_HOST` is set. With Java 21 and Firebase CLI installed, `npm run test:rules` starts an isolated Firestore emulator and runs the authorization tests. CI runs both suites.
+Use Node 22.12 or newer in the Node 22 line. `npm test` runs the Node, Vitest and
+React component suites. With Java 21 on PATH, `npm run test:integration` (also
+`npm run test:rules`) starts an isolated Firestore emulator and runs authorization
+tests. `npm run typecheck:tests` checks the test/support code. See
+[the testing guide](docs/testing.md) for the policy, coverage and CI setup.
+
+## Local browser smoke test
+
+Run `npx playwright install chromium` once, then `npm run test:e2e:headed` to watch
+the local checks (`npm run test:e2e` runs desktop/mobile Chromium headlessly).
+The command starts and stops Auth/Firestore emulators and a local Vite server.
+The checks cover signed-out flows, emulator sign-in, appearance settings, private
+board persistence and host/guest collaboration. They use disposable demo data;
+they do not accept a live-site override or contact production services.
+Open results with `npx playwright show-report`. Install Firefox/WebKit and use
+`npm run test:e2e:all` for the wider matrix used by nightly/manual CI runs.
 
 ## Architecture
 

@@ -23,7 +23,9 @@ export default function AccountSettings({
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Settings"
-        onClick={() => {
+        onClick={(event) => {
+          // Safari does not focus buttons on pointer clicks; Modal restores this focus.
+          event.currentTarget.focus();
           setScheme(currentColorScheme());
           setOpen(true);
         }}

@@ -8,6 +8,11 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   updateProfile,
+  connectAuthEmulator,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
 } from 'firebase/auth';
 import {
   getFirestore,
@@ -19,14 +24,27 @@ import {
   writeBatch,
   runTransaction,
   getDoc,
+  connectFirestoreEmulator,
 } from 'firebase/firestore';
 import config from './firebase-config.json';
+import { firebaseEnvironment } from './firebase-environment';
 import type { Board, BoardObject, Template, Team } from './types';
 import { defaultAgenda, changeVote } from './domain.mjs';
 
-const app = initializeApp(config);
-export const auth = getAuth(app);
+const emulatorConfig = firebaseEnvironment(import.meta.env.MODE, location.hostname);
+const app = initializeApp(emulatorConfig || config);
+// getAuth preloads Google's popup helper on mobile/Safari. Emulator tests use
+// email/password and anonymous Auth only, so keep that resolver out of E2E mode.
+export const auth = emulatorConfig
+  ? initializeAuth(app, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+    })
+  : getAuth(app);
 export const db = getFirestore(app);
+if (emulatorConfig) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 export { collection, doc, setDoc, updateDoc, deleteDoc };
 export const id = () => doc(collection(db, '_ids')).id;
 export const googleLogin = () => signInWithPopup(auth, new GoogleAuthProvider());
@@ -42,6 +60,7 @@ export async function emailLogin(email: string, password: string, create: boolea
   return result;
 }
 async function requestAccountEmail(kind: 'verify-email' | 'password-reset', email?: string) {
+  if (emulatorConfig) throw new Error('Account mail requires the backend emulator suite.');
   const token = kind === 'verify-email' ? await auth.currentUser?.getIdToken() : undefined;
   const response = await fetch(
     'https://australia-southeast1-chronological-9f536.cloudfunctions.net/boardAccountEmail',
@@ -67,6 +86,7 @@ export type TeamInviteStatus = {
   nextSendAt: number;
 };
 export async function teamInvitation(action: 'status' | 'send', teamId: string, email?: string) {
+  if (emulatorConfig) throw new Error('Invitations require the backend emulator suite.');
   const token = await auth.currentUser?.getIdToken();
   if (!token) throw new Error('Sign in to manage invitations.');
   const response = await fetch(
